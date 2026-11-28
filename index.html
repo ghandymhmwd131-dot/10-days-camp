@@ -135,14 +135,29 @@
 
   <!-- First-entry name prompt (asked once on this browser) -->
   <div id="name-entry-overlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 hidden">
-    <form onsubmit="saveEntryName(event)" class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
       <div class="text-4xl">⛺</div>
       <h2 class="text-xl font-black text-slate-900 dark:text-white">أهلاً بك في كامب ١٠ أيام</h2>
-      <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">ما اسمك؟</p>
-      <input id="entry-name-input" type="text" maxlength="40" required autocomplete="name" placeholder="اكتب اسمك هنا"
-        class="w-full rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-4 py-3 text-center font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#1B6B5A]" />
-      <button type="submit" class="w-full rounded-2xl bg-[#1B6B5A] hover:bg-[#155446] text-white px-4 py-3 font-extrabold transition">ابدأ الكامب</button>
-    </form>
+      <form id="entry-name-step" onsubmit="saveEntryName(event)" class="space-y-4">
+        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">ما اسمك؟</p>
+        <input id="entry-name-input" type="text" maxlength="40" required autocomplete="name" placeholder="اكتب اسمك هنا"
+          class="w-full rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-4 py-3 text-center font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#1B6B5A]" />
+        <button type="submit" class="w-full rounded-2xl bg-[#1B6B5A] hover:bg-[#155446] text-white px-4 py-3 font-extrabold transition">التالي</button>
+      </form>
+      <form id="entry-subject-step" onsubmit="saveEntrySubject(event)" class="space-y-4 hidden">
+        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">اختر مادتك الرابعة الاختيارية</p>
+        <select id="entry-optional-subject" required class="w-full rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-4 py-3 text-center font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+          <option value="" disabled selected>اختر المادة</option>
+          <option value="رياضيات">الرياضيات</option>
+          <option value="فيزياء">الفيزياء</option>
+          <option value="كيمياء">الكيمياء</option>
+          <option value="برمجة">البرمجة</option>
+          <option value="علم النفس">علم النفس</option>
+          <option value="اللغة الثانية">اللغة الثانية</option>
+        </select>
+        <button type="submit" class="w-full rounded-2xl bg-[#1B6B5A] hover:bg-[#155446] text-white px-4 py-3 font-extrabold transition">احفظ وابدأ الكامب</button>
+      </form>
+    </div>
   </div>
 
   <!-- ===================================================================== -->
@@ -884,17 +899,41 @@
       }
       try { localStorage.setItem('camp10days_entry_name', name); } catch (e) {}
       updateEntryNameDisplay(name);
+      document.getElementById('entry-name-step').classList.add('hidden');
+      document.getElementById('entry-subject-step').classList.remove('hidden');
+      const subjectSelect = document.getElementById('entry-optional-subject');
+      if (state.optionalSubject) subjectSelect.value = state.optionalSubject;
+      subjectSelect.focus();
+    }
+
+    function saveEntrySubject(event) {
+      event.preventDefault();
+      const subject = document.getElementById('entry-optional-subject').value;
+      if (!subject) return;
+      state.optionalSubject = subject;
+      saveState();
       document.getElementById('name-entry-overlay').classList.add('hidden');
+      renderOverview();
+      showToast('تم حفظ المادة الرابعة الاختيارية ✨');
     }
 
     function initializeEntryName() {
       let savedName = '';
       try { savedName = (localStorage.getItem('camp10days_entry_name') || '').trim(); } catch (e) {}
+      const overlay = document.getElementById('name-entry-overlay');
       if (!savedName) {
-        document.getElementById('name-entry-overlay').classList.remove('hidden');
+        overlay.classList.remove('hidden');
+        document.getElementById('entry-name-step').classList.remove('hidden');
+        document.getElementById('entry-subject-step').classList.add('hidden');
         setTimeout(() => document.getElementById('entry-name-input')?.focus(), 100);
       } else {
         updateEntryNameDisplay(savedName);
+        if (!state.optionalSubject) {
+          overlay.classList.remove('hidden');
+          document.getElementById('entry-name-step').classList.add('hidden');
+          document.getElementById('entry-subject-step').classList.remove('hidden');
+          setTimeout(() => document.getElementById('entry-optional-subject')?.focus(), 100);
+        }
       }
     }
 
