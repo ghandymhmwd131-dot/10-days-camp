@@ -133,6 +133,18 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 no-print pointer-events-none"></div>
 
+  <!-- First-entry name prompt (asked once on this browser) -->
+  <div id="name-entry-overlay" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 hidden">
+    <form onsubmit="saveEntryName(event)" class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="text-4xl">⛺</div>
+      <h2 class="text-xl font-black text-slate-900 dark:text-white">أهلاً بك في كامب ١٠ أيام</h2>
+      <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">ما اسمك؟</p>
+      <input id="entry-name-input" type="text" maxlength="40" required autocomplete="name" placeholder="اكتب اسمك هنا"
+        class="w-full rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-4 py-3 text-center font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#1B6B5A]" />
+      <button type="submit" class="w-full rounded-2xl bg-[#1B6B5A] hover:bg-[#155446] text-white px-4 py-3 font-extrabold transition">ابدأ الكامب</button>
+    </form>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- VIEW 1: CAMP OVERVIEW (الشاشة الرئيسية - نظرة عامة على الكامب)       -->
   <!-- ===================================================================== -->
@@ -152,6 +164,9 @@
           </button>
 
           <div class="flex items-center gap-2 no-print">
+            <button type="button" onclick="openTimerView()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8F3F0] dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-[#1B6B5A] dark:text-emerald-300 text-xs sm:text-sm font-extrabold transition" title="فتح التايمر المستقل">
+              <span>⏱️</span><span>التايمر</span>
+            </button>
             <span id="autosave-status-badge" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E8F3F0] dark:bg-emerald-950/70 text-[#1B6B5A] dark:text-emerald-300 border border-[#1B6B5A]/20 dark:border-emerald-800 text-[11px] sm:text-xs font-extrabold transition">
               <span>✅</span>
               <span id="autosave-status-text">محفوظ تلقائياً</span>
@@ -173,6 +188,7 @@
               <span class="text-3xl sm:text-4xl">⛺</span>
               <span>كامب ١٠ أيام</span>
             </h1>
+            <p id="entry-name-display" class="text-base sm:text-lg font-extrabold text-emerald-700 dark:text-emerald-400" aria-live="polite"></p>
             <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed font-semibold">
               ١٠ أيام مذاكرة مركّزة عشان نخلّص كمّ محترم من القديم مع الجديد كمان 💪 كل يوم بيفتح لوحده الساعة ١٢ بالليل، وجواه مهامه.
             </p>
@@ -523,6 +539,49 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- VIEW 3: INDEPENDENT TIMER (منفصل تماماً عن مهام الكامب)              -->
+  <!-- ===================================================================== -->
+  <div id="timer-view" class="hidden max-w-3xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 space-y-5 view-enter">
+    <div class="flex items-center justify-between gap-3 no-print">
+      <button type="button" onclick="closeTimerView()" class="inline-flex items-center gap-2 bg-white dark:bg-slate-900 hover:bg-stone-100 dark:hover:bg-slate-800 border border-stone-200 dark:border-slate-800 px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-slate-700 dark:text-slate-200 shadow-xs transition">
+        <span>→</span><span>رجوع للكامب</span>
+      </button>
+      <span class="text-xs font-bold text-slate-400 dark:text-slate-500">مؤقّت مستقل</span>
+    </div>
+
+    <section class="bg-white dark:bg-slate-900 border border-stone-200/90 dark:border-slate-800 rounded-3xl p-6 sm:p-9 shadow-xs space-y-7 text-center">
+      <div class="space-y-2">
+        <div class="text-4xl">⏱️</div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">التايمر</h1>
+        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">اضبط الوقت الذي تريده. هذا المؤقّت مستقل تماماً عن مهام وجدول الكامب.</p>
+      </div>
+
+      <div class="flex items-center justify-center gap-3">
+        <label class="space-y-2">
+          <span class="block text-xs font-extrabold text-slate-500 dark:text-slate-400">الدقائق</span>
+          <input id="timer-minutes" type="number" min="0" max="999" value="25" inputmode="numeric"
+            class="w-24 rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-3 py-3 text-center text-xl font-black text-slate-900 dark:text-white" />
+        </label>
+        <span class="pt-7 text-2xl font-black text-slate-400">:</span>
+        <label class="space-y-2">
+          <span class="block text-xs font-extrabold text-slate-500 dark:text-slate-400">الثواني</span>
+          <input id="timer-seconds" type="number" min="0" max="59" value="0" inputmode="numeric"
+            class="w-24 rounded-2xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 px-3 py-3 text-center text-xl font-black text-slate-900 dark:text-white" />
+        </label>
+      </div>
+
+      <div id="timer-display" class="text-6xl sm:text-8xl font-black tabular-nums tracking-wider text-[#1B6B5A] dark:text-emerald-400" role="timer" aria-live="off">٢٥:٠٠</div>
+      <div id="timer-status" class="text-sm font-bold text-slate-500 dark:text-slate-400">جاهز للبدء</div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 no-print">
+        <button id="timer-start-button" type="button" onclick="startTimer()" class="min-w-28 rounded-2xl bg-[#1B6B5A] hover:bg-[#155446] text-white px-6 py-3 font-extrabold transition">ابدأ</button>
+        <button type="button" onclick="pauseTimer()" class="min-w-28 rounded-2xl bg-[#F2EFE9] dark:bg-slate-800 hover:bg-stone-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-6 py-3 font-extrabold transition">إيقاف مؤقت</button>
+        <button type="button" onclick="resetTimer()" class="min-w-28 rounded-2xl border border-stone-300 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-6 py-3 font-extrabold transition">إعادة ضبط</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODALS                                                                -->
   <!-- ===================================================================== -->
 
@@ -541,6 +600,19 @@
         <div>
           <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">وضع الدراسة الحالي</label>
           <input id="input-mode" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">المادة الرابعة الاختيارية في المهام</label>
+          <select id="input-optional-subject" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 dark:border-slate-700 bg-[#FAF8F5] dark:bg-slate-800 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#1B6B5A]">
+            <option value="">بدون مادة رابعة</option>
+            <option value="رياضيات">رياضيات</option>
+            <option value="فيزياء">فيزياء</option>
+            <option value="كيمياء">كيمياء</option>
+            <option value="برمجة">برمجة</option>
+            <option value="علم النفس">علم النفس</option>
+            <option value="اللغة الثانية">اللغة الثانية</option>
+          </select>
+          <p class="text-[11px] text-slate-400 mt-1">تظهر المادة التي تختارها ضمن اختصارات المواد عند إضافة المهام، دون تغيير المواد الثلاث الأساسية.</p>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
@@ -676,7 +748,13 @@
       { label: 'قصة', badge: 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/70 dark:text-purple-300 dark:border-purple-800' },
       { label: 'جرامر', badge: 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:border-violet-800' },
       { label: 'بلاغة', badge: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-800' },
-      { label: 'مراجعة', badge: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800' }
+      { label: 'مراجعة', badge: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/70 dark:text-orange-300 dark:border-orange-800' },
+      { label: 'رياضيات', badge: 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-800' },
+      { label: 'فيزياء', badge: 'bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/70 dark:text-cyan-300 dark:border-cyan-800' },
+      { label: 'كيمياء', badge: 'bg-lime-50 text-lime-800 border-lime-200 dark:bg-lime-950/70 dark:text-lime-300 dark:border-lime-800' },
+      { label: 'برمجة', badge: 'bg-fuchsia-50 text-fuchsia-800 border-fuchsia-200 dark:bg-fuchsia-950/70 dark:text-fuchsia-300 dark:border-fuchsia-800' },
+      { label: 'علم النفس', badge: 'bg-pink-50 text-pink-800 border-pink-200 dark:bg-pink-950/70 dark:text-pink-300 dark:border-pink-800' },
+      { label: 'اللغة الثانية', badge: 'bg-violet-50 text-violet-800 border-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:border-violet-800' }
     ];
 
     function getSubjectBadgeClass(subject) {
@@ -770,6 +848,7 @@
 
     const defaultState = {
       subtitle: 'تانية بكالوريا · عربي · إنجليزي · تاريخ',
+      optionalSubject: '', // المادة الرابعة الاختيارية التي تظهر في اختصارات المهام
       modeIndex: 0,
       customMode: '',
       startDate: '2026-11-28', // السبت ٢٨ نوفمبر -> الاثنين ٧ ديسمبر
@@ -784,6 +863,147 @@
     let isEditPanelOpen = false;
     let editingTaskInfo = null;
     let reflectionSaveTimer = null;
+    let timerInterval = null;
+    let timerRemainingSeconds = 25 * 60;
+    let timerEndsAt = null;
+    let timerIsRunning = false;
+    let timerHasStarted = false;
+
+    function updateEntryNameDisplay(name) {
+      const display = document.getElementById('entry-name-display');
+      if (display) display.textContent = name ? `أهلاً بك يا ${name} 👋` : '';
+    }
+
+    function saveEntryName(event) {
+      event.preventDefault();
+      const input = document.getElementById('entry-name-input');
+      const name = (input.value || '').trim();
+      if (!name) {
+        input.focus();
+        return;
+      }
+      try { localStorage.setItem('camp10days_entry_name', name); } catch (e) {}
+      updateEntryNameDisplay(name);
+      document.getElementById('name-entry-overlay').classList.add('hidden');
+    }
+
+    function initializeEntryName() {
+      let savedName = '';
+      try { savedName = (localStorage.getItem('camp10days_entry_name') || '').trim(); } catch (e) {}
+      if (!savedName) {
+        document.getElementById('name-entry-overlay').classList.remove('hidden');
+        setTimeout(() => document.getElementById('entry-name-input')?.focus(), 100);
+      } else {
+        updateEntryNameDisplay(savedName);
+      }
+    }
+
+    function formatTimerTime(totalSeconds) {
+      const safe = Math.max(0, Math.floor(totalSeconds));
+      const minutes = Math.floor(safe / 60);
+      const seconds = safe % 60;
+      return `${toArabicNum(String(minutes).padStart(2, '0'))}:${toArabicNum(String(seconds).padStart(2, '0'))}`;
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      if (display) display.textContent = formatTimerTime(timerRemainingSeconds);
+    }
+
+    function syncTimerInputs() {
+      const minutesInput = document.getElementById('timer-minutes');
+      const secondsInput = document.getElementById('timer-seconds');
+      if (!minutesInput || !secondsInput) return;
+      minutesInput.value = Math.floor(timerRemainingSeconds / 60);
+      secondsInput.value = timerRemainingSeconds % 60;
+    }
+
+    function setTimerStatus(message) {
+      const el = document.getElementById('timer-status');
+      if (el) el.textContent = message;
+    }
+
+    function openTimerView() {
+      if (activeDayIndex !== null) {
+        document.getElementById('day-detail-view').classList.add('hidden');
+      } else {
+        document.getElementById('overview-view').classList.add('hidden');
+      }
+      document.getElementById('timer-view').classList.remove('hidden');
+      updateTimerDisplay();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeTimerView() {
+      document.getElementById('timer-view').classList.add('hidden');
+      if (activeDayIndex !== null) {
+        document.getElementById('day-detail-view').classList.remove('hidden');
+      } else {
+        document.getElementById('overview-view').classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startTimer() {
+      if (timerIsRunning) return;
+      if (!timerHasStarted || timerRemainingSeconds <= 0) {
+        const mins = Math.max(0, Math.min(999, Number(document.getElementById('timer-minutes').value) || 0));
+        const secs = Math.max(0, Math.min(59, Number(document.getElementById('timer-seconds').value) || 0));
+        timerRemainingSeconds = mins * 60 + secs;
+      }
+      if (timerRemainingSeconds <= 0) {
+        setTimerStatus('اضبط مدة أكبر من صفر');
+        return;
+      }
+      timerIsRunning = true;
+      timerHasStarted = true;
+      timerEndsAt = Date.now() + timerRemainingSeconds * 1000;
+      setTimerStatus('المؤقّت يعمل الآن');
+      document.getElementById('timer-minutes').disabled = true;
+      document.getElementById('timer-seconds').disabled = true;
+      document.getElementById('timer-start-button').textContent = 'يعمل';
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timerRemainingSeconds = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+        updateTimerDisplay();
+        if (timerRemainingSeconds <= 0) {
+          pauseTimer();
+          setTimerStatus('انتهى الوقت! أحسنت 🎉');
+          document.getElementById('timer-start-button').textContent = 'ابدأ من جديد';
+          if (typeof showToast === 'function') showToast('انتهى وقت المؤقّت ⏰');
+        }
+      }, 250);
+    }
+
+    function pauseTimer() {
+      if (timerIsRunning && timerEndsAt) {
+        timerRemainingSeconds = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+      }
+      timerIsRunning = false;
+      timerEndsAt = null;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      const mins = document.getElementById('timer-minutes');
+      const secs = document.getElementById('timer-seconds');
+      if (mins) mins.disabled = false;
+      if (secs) secs.disabled = false;
+      const start = document.getElementById('timer-start-button');
+      if (start) start.textContent = timerRemainingSeconds > 0 ? 'استكمال' : 'ابدأ من جديد';
+      updateTimerDisplay();
+      if (timerRemainingSeconds > 0) setTimerStatus('متوقف مؤقتاً');
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      const mins = Math.max(0, Math.min(999, Number(document.getElementById('timer-minutes').value) || 25));
+      const secs = Math.max(0, Math.min(59, Number(document.getElementById('timer-seconds').value) || 0));
+      timerRemainingSeconds = mins * 60 + secs;
+      timerHasStarted = false;
+      syncTimerInputs();
+      updateTimerDisplay();
+      document.getElementById('timer-start-button').textContent = 'ابدأ';
+      setTimerStatus('جاهز للبدء');
+    }
 
     function loadState() {
       try {
@@ -1209,7 +1429,11 @@
 
       // Subject Quick Chips
       const chipsContainer = document.getElementById('detail-subject-chips');
-      chipsContainer.innerHTML = subjectPresets.map(s => `
+      const visibleSubjectPresets = subjectPresets.filter(s =>
+        !['رياضيات', 'فيزياء', 'كيمياء', 'برمجة', 'علم النفس', 'اللغة الثانية'].includes(s.label)
+        || s.label === state.optionalSubject
+      );
+      chipsContainer.innerHTML = visibleSubjectPresets.map(s => `
         <button type="button" onclick="fillSubjectInput('${s.label}')" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg border transition hover:scale-105 ${s.badge}">
           ${s.label}
         </button>
@@ -1567,6 +1791,7 @@
 
     function openEditSubtitleModal() {
       document.getElementById('input-subtitle').value = state.subtitle;
+      document.getElementById('input-optional-subject').value = state.optionalSubject || '';
       const curMode = scheduleModes[state.modeIndex % scheduleModes.length];
       document.getElementById('input-mode').value = state.customMode || curMode.full;
       openModal('modal-subtitle');
@@ -1575,6 +1800,7 @@
     function saveSubtitleSettings() {
       const sub = document.getElementById('input-subtitle').value.trim();
       const mod = document.getElementById('input-mode').value.trim();
+      state.optionalSubject = document.getElementById('input-optional-subject').value;
       if (sub) state.subtitle = sub;
       if (mod) state.customMode = mod;
       saveState();
@@ -1727,6 +1953,7 @@
       applyTheme();
       saveState(); // Ensure initial state is persisted immediately
       renderOverview();
+      initializeEntryName();
     });
 
     window.addEventListener('beforeunload', () => {
